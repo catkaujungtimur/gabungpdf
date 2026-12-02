@@ -77,6 +77,7 @@
 
   <div class="row">
     <label>Jumlah salinan: <input id="copies" type="number" min="1" max="20" value="2"></label>
+    <label><input id="rev" type="checkbox"> Balik urutan (untuk printer yang mencetak dari belakang)</label>
     <button id="sort" type="button">Urutkan nama</button>
     <button id="clear" type="button">Kosongkan PDF</button>
   </div>
@@ -322,8 +323,10 @@ go.onclick = async () => {
   try {
     const out = await PDFDocument.create();
     const embedded = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
+    const rev = $('rev').checked;
+    const order = rev ? [...items].reverse() : items;
+    for (let i = 0; i < order.length; i++) {
+      const it = order[i];
       say('Memproses ' + (i + 1) + '/' + items.length + ': ' + it.file.name);
       const src = await PDFDocument.load(await it.file.arrayBuffer(), { ignoreEncryption: true });
       const marks = [];
@@ -332,7 +335,9 @@ go.onclick = async () => {
         if (!embedded.has(s.id)) embedded.set(s.id, await out.embedPng(await s.file.arrayBuffer()));
         marks.push({ m, s, img: embedded.get(s.id) });
       }
-      for (const idx of src.getPageIndices()) {
+      const idxs = src.getPageIndices();
+      if (rev) idxs.reverse();
+      for (const idx of idxs) {
         for (let c = 0; c < copies; c++) {
           const [p] = await out.copyPages(src, [idx]);
           out.addPage(p);
