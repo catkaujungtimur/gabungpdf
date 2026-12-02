@@ -26,12 +26,12 @@
        border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 14px; flex-wrap: wrap; }
   li .n { width: 24px; color: #8a92a3; text-align: right; }
   li .name { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  li img.th { height: 28px; width: auto; max-width: 48px; object-fit: contain; background:
+  img.th { height: 28px; width: auto; max-width: 48px; object-fit: contain; background:
       repeating-conic-gradient(#e6e8ee 0 25%, #fff 0 50%) 50% / 10px 10px; border: 1px solid #e0e3ea; border-radius: 4px; }
   button, select { font: inherit; cursor: pointer; border: 1px solid #d5d8de; background: #fff; border-radius: 6px; padding: 4px 9px; }
   button:hover { background: #eef0f4; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  select { max-width: 150px; }
+  select { max-width: 170px; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   input[type=number] { width: 64px; padding: 6px; font: inherit; border: 1px solid #d5d8de; border-radius: 6px; }
   #go { background: #2b5fd9; color: #fff; border: 0; padding: 10px 20px; font-weight: 600; border-radius: 8px; }
@@ -45,19 +45,24 @@
            align-items: flex-start; justify-content: center; overflow: auto; padding: 16px; }
   #modal[hidden] { display: none; }
   .box { background: #fff; border-radius: 12px; padding: 16px; max-width: 100%; }
-  #stage { position: relative; margin: 0 auto; border: 1px solid #c9ced8; background: #fff; touch-action: none; }
+  #stage { position: relative; margin: 0 auto; border: 1px solid #c9ced8; background: #fff; touch-action: none; overflow: hidden; }
   #cv { display: block; }
-  #st { position: absolute; cursor: move; touch-action: none; user-select: none; -webkit-user-drag: none;
-        outline: 1px dashed rgba(43,95,217,.8); }
+  .mk { position: absolute; cursor: move; touch-action: none; user-select: none; -webkit-user-drag: none;
+        outline: 1px dashed rgba(120,130,150,.7); }
+  .mk.sel { outline: 2px solid #2b5fd9; }
   .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
-  .ctl input[type=range] { flex: 1 1 140px; }
+  .ctl .sl { display: flex; gap: 8px; align-items: center; flex: 1 1 220px; }
+  .ctl .sl input[type=range] { flex: 1; min-width: 0; }
+  .ctl .sl output { min-width: 44px; text-align: right; color: #5b6272; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; }
+  .chip.sel { border-color: #2b5fd9; background: #e8f0ff; }
 </style>
 </head>
 <body>
 <a class="home" href="https://catkaujungtimur.github.io/home/">&larr; Home</a>
 <main>
   <h1>Gabung PDF</h1>
-  <p class="sub">Seret PDF ke sini. Tiap halaman digandakan berurutan (A, A, B, B, ...). Stempel PNG bisa ditempel dan digeser manual. Semua diproses di browser, tidak ada file yang diunggah ke server.</p>
+  <p class="sub">Seret PDF ke sini. Tiap halaman digandakan berurutan (A, A, B, B, ...). Stempel PNG bisa ditempel, digeser, diubah ukurannya, dan diputar. Semua diproses di browser, tidak ada file yang diunggah ke server.</p>
 
   <div class="drop" id="drop">Seret file PDF ke sini, atau klik untuk memilih</div>
   <input id="pick" type="file" accept="application/pdf" multiple hidden>
@@ -68,7 +73,7 @@
   <div class="drop" id="sdrop">Seret satu atau beberapa stempel ke sini, atau klik untuk memilih</div>
   <input id="spick" type="file" accept="image/png" multiple hidden>
   <ul id="slist"></ul>
-  <p class="hint">Setelah stempel diunggah, pilih stempel di tiap file, lalu klik "Atur" untuk menggeser posisinya.</p>
+  <p class="hint">Setelah stempel diunggah, klik "Stempel" di tiap file untuk menempel dan mengatur beberapa stempel sekaligus.</p>
 
   <div class="row">
     <label>Jumlah salinan: <input id="copies" type="number" min="1" max="20" value="2"></label>
@@ -81,16 +86,25 @@
 
 <div id="modal" hidden>
   <div class="box">
-    <div id="stage"><canvas id="cv"></canvas><img id="st" alt="stempel" draggable="false"></div>
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <div class="ctl" id="chips"></div>
     <div class="ctl">
-      <label>Stempel: <select id="mStamp"></select></label>
-      <label style="display:flex;gap:8px;align-items:center;flex:1 1 200px">Ukuran
-        <input id="mSize" type="range" min="3" max="80" step="0.5"></label>
+      <label>Tambah: <select id="mAddSel"></select></label>
+      <button id="mAdd" type="button">+ Tambah stempel</button>
+      <button id="mDel" type="button">Hapus yang dipilih</button>
+    </div>
+    <div class="ctl">
+      <label>Jenis: <select id="mType"></select></label>
+    </div>
+    <div class="ctl">
+      <label class="sl">Ukuran <input id="mSize" type="range" min="2" max="90" step="0.25"><output id="mSizeV"></output></label>
+      <label class="sl">Putar <input id="mRot" type="range" min="-180" max="180" step="0.5"><output id="mRotV"></output></label>
+      <button id="mRot0" type="button">Reset putar</button>
     </div>
     <div class="ctl">
       <button id="mAll" type="button">Terapkan ke semua file</button>
-      <button id="mPrev" type="button">&larr; File sebelumnya</button>
-      <button id="mNext" type="button">File berikutnya &rarr;</button>
+      <button id="mPrev" type="button">&larr; Sebelumnya</button>
+      <button id="mNext" type="button">Berikutnya &rarr;</button>
       <button id="mDone" type="button" style="margin-left:auto">Selesai</button>
     </div>
     <div class="hint" id="mName" style="margin-top:8px"></div>
@@ -98,24 +112,22 @@
 </div>
 
 <script>
-const { PDFDocument } = PDFLib;
+const { PDFDocument, degrees } = PDFLib;
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
-let items = [];   // { file, stampId, x, y, w }  (x,y,w = pecahan dari lebar/tinggi halaman)
+let items = [];   // { file, marks: [{ stampId, cx, cy, w, rot }] }  cx,cy = titik tengah (pecahan), w = pecahan lebar halaman, rot = derajat searah jarum jam
 let stamps = [];  // { id, name, url, file, aspect }
 let sid = 0;
 const $ = id => document.getElementById(id);
 const list = $('list'), slist = $('slist'), go = $('go'), msg = $('msg');
-const DEFAULT = { x: 0.62, y: 0.80, w: 0.25 };
 
 function say(t, err) { msg.textContent = t; msg.className = err ? 'err' : ''; }
+function stampById(id) { return stamps.find(s => s.id === id) || null; }
 
 /* ---------- PDF list ---------- */
 function addPdfs(fs) {
   for (const f of fs) {
-    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-      items.push({ file: f, stampId: stamps.length ? stamps[0].id : null, ...DEFAULT });
-    }
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) items.push({ file: f, marks: [] });
   }
   sortByName();
 }
@@ -123,29 +135,21 @@ function sortByName() {
   items.sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }));
   render();
 }
-function stampById(id) { return stamps.find(s => s.id === id) || null; }
-
 function render() {
   list.innerHTML = '';
   items.forEach((it, i) => {
     const li = document.createElement('li');
     li.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="name"></span>';
     li.querySelector('.name').textContent = it.file.name;
-    const st = stampById(it.stampId);
-    if (st) { const im = document.createElement('img'); im.className = 'th'; im.src = st.url; li.appendChild(im); }
-    const sel = document.createElement('select');
-    sel.innerHTML = '<option value="">Tanpa stempel</option>';
-    stamps.forEach(s => {
-      const o = document.createElement('option'); o.value = s.id; o.textContent = s.name;
-      if (s.id === it.stampId) o.selected = true; sel.appendChild(o);
+    it.marks.forEach(m => {
+      const s = stampById(m.stampId);
+      if (s) { const im = document.createElement('img'); im.className = 'th'; im.src = s.url; li.appendChild(im); }
     });
-    sel.onchange = () => { it.stampId = sel.value ? Number(sel.value) : null; render(); };
-    li.appendChild(sel);
     const mk = (label, fn, dis) => {
       const b = document.createElement('button');
       b.textContent = label; b.disabled = !!dis; b.onclick = fn; li.appendChild(b);
     };
-    mk('Atur', () => openEditor(i), !it.stampId);
+    mk('Stempel' + (it.marks.length ? ' (' + it.marks.length + ')' : ''), () => openEditor(i), !stamps.length);
     mk('↑', () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; render(); }, i === 0);
     mk('↓', () => { [items[i + 1], items[i]] = [items[i], items[i + 1]]; render(); }, i === items.length - 1);
     mk('✕', () => { items.splice(i, 1); render(); });
@@ -161,9 +165,7 @@ function addStamps(fs) {
     const url = URL.createObjectURL(f);
     const im = new Image();
     im.onload = () => {
-      const s = { id: ++sid, name: f.name, url, file: f, aspect: im.naturalHeight / im.naturalWidth };
-      stamps.push(s);
-      items.forEach(it => { if (!it.stampId) it.stampId = s.id; });
+      stamps.push({ id: ++sid, name: f.name, url, file: f, aspect: im.naturalHeight / im.naturalWidth });
       renderStamps(); render();
     };
     im.src = url;
@@ -178,7 +180,7 @@ function renderStamps() {
     const b = document.createElement('button'); b.textContent = '✕';
     b.onclick = () => {
       stamps.splice(i, 1);
-      items.forEach(it => { if (it.stampId === s.id) it.stampId = null; });
+      items.forEach(it => { it.marks = it.marks.filter(m => m.stampId !== s.id); });
       renderStamps(); render();
     };
     li.appendChild(b); slist.appendChild(li);
@@ -200,69 +202,118 @@ $('sort').onclick = sortByName;
 $('clear').onclick = () => { items = []; render(); };
 
 /* ---------- Editor ---------- */
-let cur = -1;
-const modal = $('modal'), cv = $('cv'), stage = $('stage'), stImg = $('st');
+let cur = -1, selIdx = -1, els = [];
+const modal = $('modal'), cv = $('cv'), stage = $('stage');
 
-function layoutStamp() {
-  const it = items[cur], s = stampById(it.stampId);
-  if (!s) { stImg.style.display = 'none'; return; }
-  const W = cv.width, H = cv.height;
-  stImg.style.display = 'block';
-  stImg.src = s.url;
-  stImg.style.width = (it.w * W) + 'px';
-  stImg.style.left = (it.x * W) + 'px';
-  stImg.style.top = (it.y * H) + 'px';
-}
-async function openEditor(i) {
-  cur = i;
-  const it = items[i];
-  modal.hidden = false;
-  $('mName').textContent = 'File ' + (i + 1) + '/' + items.length + ': ' + it.file.name + ' (halaman 1)';
-  $('mPrev').disabled = i === 0; $('mNext').disabled = i === items.length - 1;
-  const sel = $('mStamp'); sel.innerHTML = '';
+function fillStampSelect(sel, value) {
+  sel.innerHTML = '';
   stamps.forEach(s => {
     const o = document.createElement('option'); o.value = s.id; o.textContent = s.name;
-    if (s.id === it.stampId) o.selected = true; sel.appendChild(o);
+    if (s.id === value) o.selected = true; sel.appendChild(o);
   });
-  $('mSize').value = it.w * 100;
+}
+function layoutMarks() {
+  const W = cv.width, H = cv.height, it = items[cur];
+  it.marks.forEach((m, k) => {
+    const s = stampById(m.stampId), el = els[k];
+    if (!s || !el) return;
+    const w = m.w * W, h = w * s.aspect;
+    el.style.width = w + 'px';
+    el.style.left = (m.cx * W - w / 2) + 'px';
+    el.style.top = (m.cy * H - h / 2) + 'px';
+    el.style.transform = 'rotate(' + m.rot + 'deg)';
+    el.classList.toggle('sel', k === selIdx);
+  });
+}
+function rebuildMarks() {
+  els.forEach(el => el.remove()); els = [];
+  const it = items[cur];
+  it.marks.forEach((m, k) => {
+    const s = stampById(m.stampId);
+    const el = document.createElement('img');
+    el.className = 'mk'; el.draggable = false; if (s) el.src = s.url;
+    let drag = null;
+    el.onpointerdown = e => {
+      e.preventDefault();
+      selIdx = k; syncControls();
+      drag = { px: e.clientX, py: e.clientY, cx: m.cx, cy: m.cy };
+      el.setPointerCapture(e.pointerId);
+    };
+    el.onpointermove = e => {
+      if (!drag) return;
+      m.cx = Math.min(1, Math.max(0, drag.cx + (e.clientX - drag.px) / cv.width));
+      m.cy = Math.min(1, Math.max(0, drag.cy + (e.clientY - drag.py) / cv.height));
+      layoutMarks();
+    };
+    el.onpointerup = el.onpointercancel = () => { drag = null; };
+    stage.appendChild(el); els.push(el);
+  });
+  syncControls();
+}
+function syncControls() {
+  const it = items[cur], m = it.marks[selIdx];
+  const chips = $('chips'); chips.innerHTML = '';
+  it.marks.forEach((mm, k) => {
+    const s = stampById(mm.stampId);
+    const b = document.createElement('button');
+    b.className = 'chip' + (k === selIdx ? ' sel' : '');
+    b.innerHTML = '<img class="th"><span></span>';
+    b.querySelector('img').src = s ? s.url : '';
+    b.querySelector('span').textContent = (k + 1) + '. ' + (s ? s.name : '?');
+    b.onclick = () => { selIdx = k; syncControls(); };
+    chips.appendChild(b);
+  });
+  if (!it.marks.length) chips.innerHTML = '<span class="hint">Belum ada stempel di file ini. Klik "+ Tambah stempel".</span>';
+  ['mType', 'mSize', 'mRot', 'mRot0', 'mDel'].forEach(id => $(id).disabled = !m);
+  if (m) {
+    fillStampSelect($('mType'), m.stampId);
+    $('mSize').value = m.w * 100; $('mSizeV').textContent = (m.w * 100).toFixed(1) + '%';
+    $('mRot').value = m.rot; $('mRotV').textContent = m.rot.toFixed(1) + '°';
+  }
+  layoutMarks();
+}
+async function openEditor(i) {
+  cur = i; selIdx = items[i].marks.length ? 0 : -1;
+  modal.hidden = false;
+  $('mName').textContent = 'File ' + (i + 1) + '/' + items.length + ': ' + items[i].file.name + ' (halaman 1)';
+  $('mPrev').disabled = i === 0; $('mNext').disabled = i === items.length - 1;
+  fillStampSelect($('mAddSel'), stamps[0] && stamps[0].id);
+  rebuildMarks();
   try {
-    const pdf = await pdfjsLib.getDocument({ data: await it.file.arrayBuffer() }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: await items[i].file.arrayBuffer() }).promise;
     const page = await pdf.getPage(1);
     const base = page.getViewport({ scale: 1 });
     const maxW = Math.min(640, window.innerWidth - 64);
     const vp = page.getViewport({ scale: maxW / base.width });
+    if (cur !== i) return;
     cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
     stage.style.width = cv.width + 'px'; stage.style.height = cv.height + 'px';
     await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
   } catch (e) { say('Gagal menampilkan pratinjau: ' + e.message, true); }
-  if (cur === i) layoutStamp();
+  if (cur === i) layoutMarks();
 }
-$('mStamp').onchange = e => { items[cur].stampId = Number(e.target.value); layoutStamp(); };
-$('mSize').oninput = e => { items[cur].w = Number(e.target.value) / 100; layoutStamp(); };
+$('mAdd').onclick = () => {
+  const id = Number($('mAddSel').value); if (!id) return;
+  const it = items[cur];
+  it.marks.push({ stampId: id, cx: 0.75, cy: 0.85, w: 0.2, rot: 0 });
+  selIdx = it.marks.length - 1; rebuildMarks();
+};
+$('mDel').onclick = () => {
+  const it = items[cur]; if (selIdx < 0) return;
+  it.marks.splice(selIdx, 1); selIdx = it.marks.length ? Math.min(selIdx, it.marks.length - 1) : -1; rebuildMarks();
+};
+$('mType').onchange = e => { items[cur].marks[selIdx].stampId = Number(e.target.value); rebuildMarks(); };
+$('mSize').oninput = e => { items[cur].marks[selIdx].w = Number(e.target.value) / 100; $('mSizeV').textContent = Number(e.target.value).toFixed(1) + '%'; layoutMarks(); };
+$('mRot').oninput = e => { items[cur].marks[selIdx].rot = Number(e.target.value); $('mRotV').textContent = Number(e.target.value).toFixed(1) + '°'; layoutMarks(); };
+$('mRot0').onclick = () => { items[cur].marks[selIdx].rot = 0; syncControls(); };
 $('mDone').onclick = () => { modal.hidden = true; render(); };
 $('mPrev').onclick = () => openEditor(cur - 1);
 $('mNext').onclick = () => openEditor(cur + 1);
 $('mAll').onclick = () => {
-  const { stampId, x, y, w } = items[cur];
-  items.forEach(it => { it.stampId = stampId; it.x = x; it.y = y; it.w = w; });
-  say('Posisi dan stempel diterapkan ke semua file.');
+  const src = items[cur].marks;
+  items.forEach((it, i) => { if (i !== cur) it.marks = src.map(m => ({ ...m })); });
+  say('Stempel diterapkan ke semua file.');
 };
-
-let drag = null;
-stImg.onpointerdown = e => {
-  e.preventDefault();
-  const it = items[cur];
-  drag = { px: e.clientX, py: e.clientY, x: it.x, y: it.y };
-  stImg.setPointerCapture(e.pointerId);
-};
-stImg.onpointermove = e => {
-  if (!drag) return;
-  const it = items[cur];
-  it.x = drag.x + (e.clientX - drag.px) / cv.width;
-  it.y = drag.y + (e.clientY - drag.py) / cv.height;
-  layoutStamp();
-};
-stImg.onpointerup = stImg.onpointercancel = () => { drag = null; };
 
 /* ---------- Merge ---------- */
 go.onclick = async () => {
@@ -275,20 +326,24 @@ go.onclick = async () => {
       const it = items[i];
       say('Memproses ' + (i + 1) + '/' + items.length + ': ' + it.file.name);
       const src = await PDFDocument.load(await it.file.arrayBuffer(), { ignoreEncryption: true });
-      const st = stampById(it.stampId);
-      let img = null;
-      if (st) {
-        if (!embedded.has(st.id)) embedded.set(st.id, await out.embedPng(await st.file.arrayBuffer()));
-        img = embedded.get(st.id);
+      const marks = [];
+      for (const m of it.marks) {
+        const s = stampById(m.stampId); if (!s) continue;
+        if (!embedded.has(s.id)) embedded.set(s.id, await out.embedPng(await s.file.arrayBuffer()));
+        marks.push({ m, s, img: embedded.get(s.id) });
       }
       for (const idx of src.getPageIndices()) {
         for (let c = 0; c < copies; c++) {
           const [p] = await out.copyPages(src, [idx]);
           out.addPage(p);
-          if (img) {
-            const { width: W, height: H } = p.getSize();
-            const sw = it.w * W, sh = sw * st.aspect;
-            p.drawImage(img, { x: it.x * W, y: H - it.y * H - sh, width: sw, height: sh });
+          const { width: W, height: H } = p.getSize();
+          for (const { m, s, img } of marks) {
+            const sw = m.w * W, sh = sw * s.aspect;
+            const phi = -m.rot * Math.PI / 180;               // pdf-lib memutar berlawanan arah jarum jam
+            const cx = m.cx * W, cy = H - m.cy * H;
+            const ox = cx + (-sw / 2) * Math.cos(phi) + (sh / 2) * Math.sin(phi);
+            const oy = cy + (-sw / 2) * Math.sin(phi) - (sh / 2) * Math.cos(phi);
+            p.drawImage(img, { x: ox, y: oy, width: sw, height: sh, rotate: degrees(-m.rot) });
           }
         }
       }
